@@ -911,11 +911,7 @@ ut_nomet    ; полосы НЧ СЧ ВЧ и D3 по последнему рег
 ; Буквы Н С В Г канала X по разрядам A: D2, D1, D0, D3 (в строке uirow)
 bus_show    cmp c_ureg,x
             beq ut_r
-            sta c_ureg,x
-            sta t1
-            ldx uirow
-            ldy #28
-            jsr at
+            jsr mode_at
             lda #$EE            ; Н
             ldx #4
             jsr bus_ch
@@ -925,10 +921,17 @@ bus_show    cmp c_ureg,x
             lda #$F7            ; В
             ldx #1
             jsr bus_ch
-            lda #$E7            ; Г
+mode_accent lda #$E7            ; Г
             ldx #8
-            jsr bus_ch
+            jmp bus_ch
 ut_r        rts
+
+; Запомнить показанный режим и поставить курсор на его четыре клетки
+mode_at     sta c_ureg,x
+            sta t1
+            ldx uirow
+            ldy #28
+            jmp at
 
 ; Буква A яркой, если в t1 есть разряд X
 bus_ch      pha
@@ -973,8 +976,8 @@ bartab      db 0,1,2,2,3,4,5,5,6,7,8,8,9,10,11,12
 barcol      db I_GREEN,I_GREEN,I_GREEN,I_GREEN,I_GREEN,I_GREEN,I_GREEN
             db I_YELLOW,I_YELLOW,I_YELLOW,I_RED,I_RED
 
-; Ударный X (5, 6): пресет, полоса и буквы разрядов пресета, как у тонов (пока
-; звучит); на ударе - вспышка рамки
+; Ударный X (5, 6): пресет, полоса уровня, настройка генератора, шум и акцент.
+; На ударе вспыхивает рамка
 ui_drum     stx uich
             lda chrow,x
             sta uirow
@@ -1010,11 +1013,14 @@ ud_2        sta c_meter,x
             sta c_umeter,x
             jsr bar_draw
 ud_3        ldx uich
-            lda c_meter,x
-            beq ud_4
+            lda c_umeter,x
+            beq ud_mode
             lda d_preset-5,x
-            and #$0F
-ud_4        jsr bus_show
+            cpx #6
+            bne ud_active
+            and #$0B            ; у тарелки D2 не подключен
+ud_active   ora #$10            ; отличить удар пресетом $00 от погасшей шкалы
+ud_mode     jsr drum_mode
             lda flash
             beq ud_r
             dec flash
@@ -1022,6 +1028,30 @@ ud_4        jsr bus_show
             lda #A_DBLUE
             jsr flash_rows
 ud_r        rts
+
+; ВnШГ: у барабана высота в D0-D2, при D2=0 шум подан на мультивибратор.
+; У тарелки высота в D0-D1, шум подан всегда (выше D2 уже сброшен)
+drum_mode   cmp c_ureg,x
+            beq ud_r
+            jsr mode_at
+            lda #$F7            ; В
+            ldx #$10
+            jsr bus_ch
+            lda #$AD            ; при погасшей шкале В-
+            ldx t1
+            beq ud_pitch
+            txa
+            and #7
+            ora #$B0
+ud_pitch    jsr putc
+            lda t1
+            beq ud_noise
+            eor #4              ; бит подсветки Ш обратен D2
+            sta t1
+ud_noise    lda #$FB            ; Ш
+            ldx #4
+            jsr bus_ch
+            jmp mode_accent
 
 flashcol    db A_RED,A_CYAN
 
