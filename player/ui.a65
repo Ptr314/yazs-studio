@@ -921,8 +921,8 @@ bus_show    cmp c_ureg,x
             lda #$F7            ; В
             ldx #1
             jsr bus_ch
-mode_accent lda #$E7            ; Г
-            ldx #8
+            lda #$E7            ; Г
+mode_accent ldx #8
             jmp bus_ch
 ut_r        rts
 
@@ -1029,15 +1029,15 @@ ud_mode     jsr drum_mode
             jsr flash_rows
 ud_r        rts
 
-; ВnШГ: у барабана высота в D0-D2, при D2=0 шум подан на мультивибратор.
+; ЧnША: у барабана высота в D0-D2, при D2=0 шум подан на мультивибратор.
 ; У тарелки высота в D0-D1, шум подан всегда (выше D2 уже сброшен)
 drum_mode   cmp c_ureg,x
             beq ud_r
             jsr mode_at
-            lda #$F7            ; В
+            lda #$FE            ; Ч
             ldx #$10
             jsr bus_ch
-            lda #$AD            ; при погасшей шкале В-
+            lda #$AD            ; при погасшей шкале Ч-
             ldx t1
             beq ud_pitch
             txa
@@ -1051,6 +1051,7 @@ ud_pitch    jsr putc
 ud_noise    lda #$FB            ; Ш
             ldx #4
             jsr bus_ch
+            lda #$E1            ; А
             jmp mode_accent
 
 flashcol    db A_RED,A_CYAN
